@@ -1,12 +1,9 @@
 import { env } from '../config/env.js'
 import xrpl from 'xrpl'
 
-const XRPL_TESTNET_URL =
-  process.env.xrplTestnetUrl ||
-  'wss://s.altnet.rippletest.net:51233'
 
 async function withXrplClient(operation) {
-  const client = new xrpl.Client(env.xrplTestnetUrl)
+  const client = new xrpl.Client(env.xrplUrl)
 
   try {
     await client.connect()
@@ -27,7 +24,7 @@ export async function getServerInfo() {
 
     return {
       status: 'ok',
-      network: 'XRPL Testnet',
+      network: env.mainnetPilot ? 'XRPL Mainnet' : 'XRPL Testnet',
       server: response.result.info
     }
   })

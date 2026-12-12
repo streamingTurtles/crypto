@@ -66,8 +66,21 @@ app.use(passport.initialize())
 app.use(passport.session())
 
 app.use('/api/health', healthRoutes)
+
+
+if (env.mainnetPilot) {
+  app.post('/api/auth/register', (_req, res) => {
+    res.status(403).json({
+      status: 'error',
+      message: 'Registration is disabled for this pilot'
+    })
+  })
+}
 app.use('/api/auth', authRoutes)
 app.use('/api/xrpl', xrplRoutes)
-app.use('/api/hackathon', hackathonRoutes)
+
+if (!env.mainnetPilot) {
+  app.use('/api/hackathon', hackathonRoutes)
+}
 
 export default app

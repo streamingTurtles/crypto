@@ -10,16 +10,21 @@ function requireEnv(name) {
   return value
 }
 
+const mainnetPilot = process.env.APP_MODE === 'mainnet-pilot'
+
 export const env = Object.freeze({
   nodeEnv: process.env.NODE_ENV || 'development',
+
+  mainnetPilot: mainnetPilot,
 
   host: process.env.HOST || '127.0.0.1',
 
   port: Number(process.env.PORT || 3020),
 
-  xrplTestnetUrl:
-    process.env.XRPL_TESTNET_URL ||
-    'wss://s.altnet.rippletest.net:51233',
+   xrplUrl: mainnetPilot
+    ? 'wss://s1.ripple.com/'
+    : process.env.XRPL_TESTNET_URL ||
+      'wss://s.altnet.rippletest.net:51233',
 
   pgHost: requireEnv('PGHOST'),
 

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { getAddress, getNetwork } from '@gemwallet/api'
+import { xrplNetwork } from '../config/pilot.js'
 
 function emptyWallet() {
   return { provider: '', address: '', network: '' }
@@ -97,9 +98,7 @@ export default function useWalletSession() {
         return
       }
 
-      invalidateWallet(
-        `${reasons[data.type]} Open Wallet and reconnect on Testnet to continue.`
-      )
+      invalidateWallet(`${reasons[data.type]} Open Wallet and reconnect on ${xrplNetwork} to continue.`)
     }
 
             function requireVerificationAfterLeaving() {
@@ -111,7 +110,7 @@ export default function useWalletSession() {
                 }
                     setVerification('needs-verification')
                     setWalletNotice(
-                        'Wallet connection needs verification before minting. ' +
+                        'Wallet connection needs verification. ' +
                         'The gallery shows previously retrieved ledger information.'
                     )
             }
@@ -200,8 +199,7 @@ export default function useWalletSession() {
         networkResponse.result.chain !== 'XRPL'
       ) {
         invalidateWallet(
-          'GemWallet account or network no longer matches. ' +
-          'Open Wallet and reconnect on Testnet.'
+          `GemWallet account or network no longer matches. Open Wallet and reconnect on ${xrplNetwork}.`
         )
         return
       }

@@ -5,6 +5,7 @@ import XrplServerStatus from './components/XRPLServerStatus.jsx'
 import AccountLookup from './components/AccountLookup.jsx'
 import TokenizationStudio from './components/TokenizationStudio.jsx'
 import useWalletSession from './hooks/useWalletSession.js'
+import { xrplNetwork } from './config/pilot.js'
 
 async function api(url, options = {}) {
   const response = await fetch(url, {
@@ -339,7 +340,7 @@ function App() {
 
           <div className="dashboard-grid">
             <section className="panel">
-              <h2>XRPL Testnet Status</h2>
+              <h2>XRPL {xrplNetwork} Status</h2>
               <XrplServerStatus
                 serverInfo={serverInfo}
                 serverError={serverError}
@@ -435,7 +436,7 @@ function App() {
 
       {page === 'console' && (
         <section className="panel">
-          <h1>XRPL RPC Console · Testnet</h1>
+          <h1>XRPL RPC Console · {xrplNetwork}</h1>
           <p>
             Authenticated, read-only RPC. Commands are allowlisted by the
             server; this is not a shell.
@@ -480,7 +481,7 @@ function App() {
       )}
 
       <footer>
-        Streaming Turtles Crypto · Development / XRPL Testnet
+        Streaming Turtles Crypto · XRPL {xrplNetwork}
       </footer>
     </div>
   )

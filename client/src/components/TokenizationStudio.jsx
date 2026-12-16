@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { isInstalled, getAddress, getNetwork, submitTransaction } from '@gemwallet/api'
 import WalletAssetGallery from './WalletAssetGallery.jsx'
+import { mainnetPilot, xrplNetwork } from '../config/pilot.js'
 
 async function request(url, options) {
   const res = await fetch(url, {
@@ -51,17 +52,20 @@ export default function TokenizationStudio({
   const [condition, setCondition] = useState('Owner-reported; not independently graded')
   const [photoUrl, setPhotoUrl] = useState('')
   const [busy, setBusy] = useState(false)
+
   const [message, setMessage] = useState(
     provider
-      ? 'Wallet connection retained. Gallery ownership is checked on Testnet.'
-      : 'Connect a Testnet wallet to begin.'
+        ? `Wallet connection retained. Gallery ownership is checked on ${xrplNetwork}.`
+        : `Connect an XRPL ${xrplNetwork} wallet to begin.`
   )
+
   const [hash, setHash] = useState('')
   const [verified, setVerified] = useState(null)
   const [signLink, setSignLink] = useState('')
   const [qr, setQr] = useState('')
 
   useEffect(() => {
+    if (mainnetPilot) return
     request('/api/hackathon/config')
       .then(data => setXamanEnabled(data.xamanEnabled))
       .catch(() => {})
@@ -87,8 +91,8 @@ export default function TokenizationStudio({
       }
       const n = await getNetwork()
       if (!canContinue()) return
-      if (n.type !== 'response' || n.result?.network !== 'Testnet') {
-        throw new Error('Switch GemWallet to XRPL Testnet before connecting.')
+      if (n.type !== 'response' || n.result?.network !== xrplNetwork) {
+        throw new Error(`Switch GemWallet to XRPL ${xrplNetwork} before connecting.`)
       }
       const a = await getAddress()
       if (!canContinue()) return
@@ -98,9 +102,9 @@ export default function TokenizationStudio({
       onWalletChange({
         provider: 'gem',
         address: a.result.address,
-        network: 'Testnet'
+        network: xrplNetwork
       })
-      setMessage('GemWallet connected. Ready to prepare NFT metadata.')
+      setMessage(`GemWallet connected on XRPL ${xrplNetwork}.`)
     } catch (error) {
       if (canContinue()) setMessage(error.message)
     } finally {
@@ -208,6 +212,7 @@ export default function TokenizationStudio({
   }
     async function tokenize(event) {
       event.preventDefault()
+      if (mainnetPilot) return
       if (busy || !checkTokenizationReady()) return
       const endWalletInteraction = beginWalletInteraction()
       const sessionIsCurrent = captureWalletSession()
@@ -284,177 +289,187 @@ export default function TokenizationStudio({
       }
   }
   return (
-    <div className="token-studio">
-      <section className="panel">
-        <h1>Tokenize a physical object</h1>
-        <p>Hackathon demo · XRPL Testnet · Real NFT minting with wallet approval</p>
-        <div className="token-steps">
-          <span>1. Connect</span>
-          <span>2. Describe</span>
-          <span>3. Sign &amp; mint</span>
-          <span>4. Verify</span>
-        </div>
-
-        <h2>1 · Connect your wallet</h2>
-        <div className="wallet-buttons">
-                  <button
-                    disabled={busy || provider === 'gem'}
-                    onClick={connectGem}
-                  >
-                    {provider === 'gem'
-                      ? 'GemWallet connection retained'
-                      : 'Connect GemWallet'}
-                  </button>
-          <button
-            disabled={busy || !xamanEnabled}
-            title={xamanEnabled
-              ? 'Connect Xaman'
-              : 'Coming soon — activate with Xaman developer credentials'}
-            onClick={connectXaman}
-          >
-            Connect Xaman {!xamanEnabled && '🔒 Coming soon'}
-          </button>
-        </div>
-                {busy && !provider && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    onWalletChange({ provider: '', address: '', network: '' })
-                    setMessage(
-                      'Connection attempt canceled. Close any outstanding GemWallet popup.'
-                    )
-                  }}
-                >
-                  Cancel connection attempt
-                </button>
-                )}
-        <label>
-          Public XRPL r-address
-          <input
-            value={address}
-            onChange={event => {
-              onWalletChange({
-                provider: '',
-                address: event.target.value,
-                network: ''
-              })
-              setMessage('Address edited: reconnect your wallet to authorize minting.')
-            }}
-            placeholder="r..."
-            autoComplete="off"
-          />
-        </label>
-        <p className="token-muted">
-          {provider
-            ? `Connected through ${provider === 'gem' ? 'GemWallet' : 'Xaman'} · ${network}`
-            : 'Entering an address alone does not authorize NFT minting.'}
-        </p>
-
-
-        {signLink && (
-          <div className="sign-box">
-            <a href={signLink} target="_blank" rel="noreferrer">
-              Open Xaman approval request
-            </a>
-            {qr && <img alt="Xaman signing QR code" src={qr} />}
-          </div>
-        )}
-      </section>
-
-      {provider && network === 'Testnet' && address && (
-        <WalletAssetGallery
-          galleryColumns={galleryColumns}
-          setGalleryColumns={setGalleryColumns}
-          key={`${provider}:${network}:${address}`}
-          address={address}
-          onOpenRpc={onOpenRpc}
-        />
-      )}
-
-      <section className="panel">
-        <h2>2 · Describe your physical item</h2>
-        <form className="token-form" onSubmit={tokenize}>
-          <label>
-            Item name
-            <input
-              maxLength={100}
-              required
-              value={name}
-              onChange={event => setName(event.target.value)}
-            />
-          </label>
-          <label>
-            Description
-            <textarea
-              rows={3}
-              maxLength={1200}
-              value={description}
-              onChange={event => setDescription(event.target.value)}
-            />
-          </label>
-          <label>
-            Condition / grading disclosure
-            <input
-              maxLength={80}
-              value={condition}
-              onChange={event => setCondition(event.target.value)}
-            />
-          </label>
-          <label>
-            Public HTTPS photo URL (optional)
-            <input
-              type="url"
-              placeholder="https://..."
-              value={photoUrl}
-              onChange={event => setPhotoUrl(event.target.value)}
-            />
-          </label>
-          <p className="token-muted">
-            This is owner-supplied information, not independent authentication.
-            NFT metadata must be publicly hosted before a public-facing mint.
-          </p>
-            <button
-              type="submit"
-              disabled={busy}
-              onClick={event => {
-                if (!checkTokenizationReady()) {
-                  event.preventDefault()
-                }
-              }}
-            >
-            {busy ? 'Processing…' : '3 · Tokenize — request wallet signature'}
-          </button>
-        </form>
-      </section>
-
-      <section className="panel">
-        <h2>4 · Ledger verification</h2>
-        <p role="status">{message}</p>
-        {hash && (
-          <>
+      <div className="token-studio">
+          <section className="panel">
+            <h1>{mainnetPilot ? 'Wallet' : 'Tokenize a physical object'}</h1>
             <p>
-              Transaction hash: <code className="hash-text">{hash}</code>
+              {mainnetPilot
+                ? 'View NFTs on XRPL Mainnet.'
+                : 'Hackathon demo · XRPL Testnet · Real NFT minting with wallet approval'}
             </p>
-            <button onClick={() => onOpenRpc({ command: 'tx', transaction: hash })}>
-              Verify transaction in RPC
-            </button>{' '}
-            <button onClick={() => onOpenRpc({
-              command: 'account_nfts',
-              account: address,
-              limit: 20
-            })}>
-              View wallet NFTs in RPC
-            </button>
-          </>
-        )}
-        {verified && (
-          <p>
-            Validated: {String(verified.validated)} · Engine result:{' '}
-            {verified.result?.meta?.TransactionResult || 'see RPC'} · NFT ID:{' '}
-            {verified.nftId || 'Find minted token using account_nfts'}
-          </p>
-        )}
-      </section>
-    </div>
+            <div className="token-steps">
+              <span>1. Connect</span>
+              <span>2. Describe</span>
+              <span>3. Sign &amp; mint</span>
+              <span>4. Verify</span>
+            </div>
+
+            <h2>1 · Connect your wallet</h2>
+            <div className="wallet-buttons">
+                      <button
+                        disabled={busy || provider === 'gem'}
+                        onClick={connectGem}
+                      >
+                        {provider === 'gem'
+                          ? 'GemWallet connection retained'
+                          : 'Connect GemWallet'}
+                      </button>
+
+
+                      {!mainnetPilot && (
+                      <button
+                        disabled={busy || !xamanEnabled}
+                        title={xamanEnabled
+                          ? 'Connect Xaman'
+                          : 'Coming soon — activate with Xaman developer credentials'}
+                        onClick={connectXaman}
+                      >
+                        Connect Xaman {!xamanEnabled && '🔒 Coming soon'}
+                      </button>
+                      )}
+
+            </div>
+                    {busy && !provider && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onWalletChange({ provider: '', address: '', network: '' })
+                        setMessage(
+                          'Connection attempt canceled. Close any outstanding GemWallet popup.'
+                        )
+                      }}
+                    >
+                      Cancel connection attempt
+                    </button>
+                    )}
+            <label>
+              Public XRPL r-address
+              <input
+                value={address}
+                onChange={event => {
+                  onWalletChange({
+                    provider: '',
+                    address: event.target.value,
+                    network: ''
+                  })
+                  setMessage('Address edited: reconnect your wallet to authorize minting.')
+                }}
+                placeholder="r..."
+                autoComplete="off"
+              />
+            </label>
+            <p className="token-muted">
+              {provider
+                ? `Connected through ${provider === 'gem' ? 'GemWallet' : 'Xaman'} · ${network}`
+                : 'Entering an address alone does not authorize NFT minting.'}
+            </p>
+
+            <p role="status">{message}</p>
+
+            {!mainnetPilot && signLink && (
+              <div className="sign-box">
+                <a href={signLink} target="_blank" rel="noreferrer">
+                  Open Xaman approval request
+                </a>
+                {qr && <img alt="Xaman signing QR code" src={qr} />}
+              </div>
+            )}
+          </section>
+
+          {provider && network === xrplNetwork && address && (
+            <WalletAssetGallery
+              galleryColumns={galleryColumns}
+              setGalleryColumns={setGalleryColumns}
+              key={`${provider}:${network}:${address}`}
+              address={address}
+              onOpenRpc={onOpenRpc}
+            />
+          )}
+          {!mainnetPilot && (<>
+                <section className="panel">
+                  <h2>2 · Describe your physical item</h2>
+                  <form className="token-form" onSubmit={tokenize}>
+                    <label>
+                      Item name
+                      <input
+                        maxLength={100}
+                        required
+                        value={name}
+                        onChange={event => setName(event.target.value)}
+                      />
+                    </label>
+                    <label>
+                      Description
+                      <textarea
+                        rows={3}
+                        maxLength={1200}
+                        value={description}
+                        onChange={event => setDescription(event.target.value)}
+                      />
+                    </label>
+                    <label>
+                      Condition / grading disclosure
+                      <input
+                        maxLength={80}
+                        value={condition}
+                        onChange={event => setCondition(event.target.value)}
+                      />
+                    </label>
+                    <label>
+                      Public HTTPS photo URL (optional)
+                      <input
+                        type="url"
+                        placeholder="https://..."
+                        value={photoUrl}
+                        onChange={event => setPhotoUrl(event.target.value)}
+                      />
+                    </label>
+                    <p className="token-muted">
+                      This is owner-supplied information, not independent authentication.
+                      NFT metadata must be publicly hosted before a public-facing mint.
+                    </p>
+                      <button
+                        type="submit"
+                        disabled={busy}
+                        onClick={event => {
+                          if (!checkTokenizationReady()) {
+                            event.preventDefault()
+                          }
+                        }}
+                      >
+                      {busy ? 'Processing…' : '3 · Tokenize — request wallet signature'}
+                    </button>
+                  </form>
+                </section>
+
+                <section className="panel">
+                  <h2>4 · Ledger verification</h2>
+                  {hash && (<>
+                      <p>
+                        Transaction hash: <code className="hash-text">{hash}</code>
+                      </p>
+                      <button onClick={() => onOpenRpc({ command: 'tx', transaction: hash })}>
+                        Verify transaction in RPC
+                      </button>{' '}
+                      <button onClick={() => onOpenRpc({
+                        command: 'account_nfts',
+                        account: address,
+                        limit: 20
+                      })}>
+                        View wallet NFTs in RPC
+                      </button>
+                    </>
+                  )}
+                  {verified && (
+                    <p>
+                      Validated: {String(verified.validated)} · Engine result:{' '}
+                      {verified.result?.meta?.TransactionResult || 'see RPC'} · NFT ID:{' '}
+                      {verified.nftId || 'Find minted token using account_nfts'}
+                    </p>
+                  )}
+                </section>
+            </>
+          )}
+      </div>
   )
 }

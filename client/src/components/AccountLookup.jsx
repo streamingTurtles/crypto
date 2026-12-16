@@ -1,3 +1,6 @@
+import { xrplNetwork } from '../config/pilot.js'
+
+
 function AccountLookup({
   accountAddress,
   accountData,
@@ -11,7 +14,7 @@ function AccountLookup({
 
       <form onSubmit={onLookupAccount}>
         <label htmlFor="accountAddress">
-          XRPL Testnet Address
+          XRPL {xrplNetwork} Address
         </label>
 
         <input

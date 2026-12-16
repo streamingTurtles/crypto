@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import NftViewer from './NftViewer.jsx'
+import { xrplNetwork } from '../config/pilot.js'
 
 
 function decodeUri(hex) {
@@ -163,7 +164,7 @@ export default function WalletAssetGallery({
 
   return (
     <section className="panel wallet-gallery">
-      <h2>Wallet NFT Gallery · Testnet</h2>
+      <h2>Wallet NFT Gallery · {xrplNetwork}</h2>
       <p className="hash-text">{address}</p>
       <p className="token-muted">
         Read-only ledger ownership. Metadata and photographs will follow.
@@ -185,7 +186,7 @@ export default function WalletAssetGallery({
 
       {loaded && !busy && !error && marker === null && items.length === 0 && (
         <div className="nft-empty-state" role="status">
-            <h3>No NFTs found on XRPL Testnet</h3>
+            <h3>No NFTs found on XRPL {xrplNetwork}</h3>
             <p>
             This connected account holds no NFTs in the validated ledger snapshot
             checked.

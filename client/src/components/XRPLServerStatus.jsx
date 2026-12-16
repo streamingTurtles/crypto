@@ -1,10 +1,13 @@
+import { xrplNetwork } from '../config/pilot.js'
+
+
 function XrplServerStatus({
   serverInfo,
   serverError
 }) {
   return (
     <section>
-      <h2>XRPL Testnet Status</h2>
+      <h2>XRPL {xrplNetwork} Status</h2>
 
       {serverError && (
         <p>
